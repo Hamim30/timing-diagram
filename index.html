@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive 8086 Timing Diagram</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .controls-panel {
+            background: #f7fafc;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .control-section {
+            margin-bottom: 20px;
+        }
+
+        .control-section h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .frequency-control {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .frequency-control label {
+            font-weight: bold;
+            color: #4a5568;
+        }
+
+        .frequency-control input[type="number"] {
+            padding: 10px 15px;
+            font-size: 16px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            width: 150px;
+        }
+
+        .frequency-control select {
+            padding: 10px 15px;
+            font-size: 16px;
+            border: 2px solid #cbd5e0;
+            border-radius: 6px;
+            background: white;
+        }
+
+        .preset-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .preset-btn {
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .preset-btn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .timing-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #667eea;
+        }
+
+        .timing-item {
+            text-align: center;
+        }
+
+        .timing-label {
+            font-size: 14px;
+            color: #718096;
+            margin-bottom: 5px;
+        }
+
+        .timing-value {
+            font-size: 22px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .signal-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .signal-control {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .signal-control h4 {
+            color: #2d3748;
+            margin-bottom: 12px;
+            font-size: 1.1em;
+        }
+
+        .signal-states {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .state-btn {
+            flex: 1;
+            padding: 8px;
+            border: 2px solid #cbd5e0;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            font-size: 13px;
+        }
+
+        .state-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .state-btn:hover:not(.active) {
+            background: #edf2f7;
+        }
+
+        .state-btn.high.active {
+            background: #48bb78;
+            border-color: #48bb78;
+        }
+
+        .state-btn.low.active {
+            background: #f56565;
+            border-color: #f56565;
+        }
+
+        .state-btn.valid.active {
+            background: #ed8936;
+            border-color: #ed8936;
+        }
+
+        .state-btn.float.active {
+            background: #9f7aea;
+            border-color: #9f7aea;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            background: white;
+            margin-top: 20px;
+            cursor: crosshair;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .action-btn.primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .action-btn.primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .action-btn.secondary {
+            background: #48bb78;
+            color: white;
+        }
+
+        .action-btn.secondary:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+        }
+
+        .action-btn.danger {
+            background: #f56565;
+            color: white;
+        }
+
+        .action-btn.danger:hover {
+            background: #e53e3e;
+            transform: translateY(-2px);
+        }
+
+        .cycle-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .cycle-btn {
+            padding: 10px 20px;
+            background: #f7fafc;
+            border: 2px solid #cbd5e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .cycle-btn.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        .cycle-btn:hover:not(.active) {
+            background: #edf2f7;
+        }
+
+        .tooltip {
+            position: fixed;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            pointer-events: none;
+            z-index: 1000;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Interactive 8086 Timing Diagram</h1>
+        <p class="subtitle">Adjust frequency, control signals, and visualize timing in real-time</p>
+
+        <div class="controls-panel">
+            <div class="control-section">
+                <h3>⚡ Clock Frequency Control</h3>
+                <div class="frequency-control">
+                    <label>Frequency:</label>
+                    <input type="number" id="freqInput" value="5" min="1" max="100" step="0.1">
+                    <select id="freqUnit">
+                        <option value="1000000">MHz</option>
+                        <option value="1000">KHz</option>
+                        <option value="1">Hz</option>
+                    </select>
+                    <button class="preset-btn" onclick="setFrequency(5, 1000000)">5 MHz</button>
+                    <button class="preset-btn" onclick="setFrequency(8, 1000000)">8 MHz</button>
+                    <button class="preset-btn" onclick="setFrequency(10, 1000000)">10 MHz</button>
+                    <button class="preset-btn" onclick="setFrequency(12, 1000000)">12 MHz</button>
+                </div>
+                <div class="timing-info">
+                    <div class="timing-item">
+                        <div class="timing-label">Clock Period</div>
+                        <div class="timing-value" id="clockPeriod">200 ns</div>
+                    </div>
+                    <div class="timing-item">
+                        <div class="timing-label">T-State Duration</div>
+                        <div class="timing-value" id="tStateDuration">200 ns</div>
+                    </div>
+                    <div class="timing-item">
+                        <div class="timing-label">Total Bus Cycle</div>
+                        <div class="timing-value" id="totalCycle">800 ns</div>
+                    </div>
+                    <div class="timing-item">
+                        <div class="timing-label">Frequency</div>
+                        <div class="timing-value" id="displayFreq">5.0 MHz</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>🎮 Bus Cycle Presets</h3>
+                <div class="cycle-selector">
+                    <button class="cycle-btn active" onclick="loadPreset('memRead')">Memory Read</button>
+                    <button class="cycle-btn" onclick="loadPreset('memWrite')">Memory Write</button>
+                    <button class="cycle-btn" onclick="loadPreset('ioRead')">I/O Read</button>
+                    <button class="cycle-btn" onclick="loadPreset('ioWrite')">I/O Write</button>
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>🎛️ Signal Control Panel (Click to Toggle for Each T-State)</h3>
+                <div class="signal-controls" id="signalControls"></div>
+            </div>
+        </div>
+
+        <canvas id="timingCanvas"></canvas>
+
+        <div class="action-buttons">
+            <button class="action-btn primary" onclick="redrawDiagram()">🔄 Refresh Diagram</button>
+            <button class="action-btn secondary" onclick="exportImage()">💾 Export as PNG</button>
+            <button class="action-btn danger" onclick="resetToDefaults()">🔄 Reset to Defaults</button>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        // Signal configuration
+        const signals = [
+            { name: 'CLK', type: 'clock', color: '#00aa00', label: 'CLK' },
+            { name: 'ADDR', type: 'bus', color: '#000', label: 'A19-A16/S̅6̅-S̅3̅' },
+            { name: 'DATA', type: 'bus', color: '#ff0000', label: 'AD15-AD0' },
+            { name: 'MIO', type: 'control', color: '#d2691e', label: 'M/IO̅' },
+            { name: 'ALE', type: 'control', color: '#d2691e', label: 'ALE' },
+            { name: 'DTR', type: 'control', color: '#d2691e', label: 'DT/R̅' },
+            { name: 'RDWR', type: 'control', color: '#d2691e', label: 'RD̅/WR̅' },
+            { name: 'DEN', type: 'control', color: '#d2691e', label: 'DEN' },
+            { name: 'READY', type: 'control', color: '#000', label: 'READY' }
+        ];
+
+        // Current signal states [T1, T2, T3, T4]
+        let signalStates = {
+            ADDR: ['VALID', 'VALID', 'VALID', 'VALID'],
+            DATA: ['VALID', 'FLOAT', 'VALID', 'FLOAT'],
+            MIO: ['HIGH', 'HIGH', 'HIGH', 'HIGH'],
+            ALE: ['HIGH', 'LOW', 'LOW', 'LOW'],
+            DTR: ['LOW', 'HIGH', 'HIGH', 'HIGH'],
+            RDWR: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+            DEN: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+            READY: ['HIGH', 'HIGH', 'HIGH', 'HIGH']
+        };
+
+        let currentFrequency = 5; // MHz
+        let currentUnit = 1000000; // MHz multiplier
+        let currentCycle = 'memRead';
+
+        // Presets
+        const presets = {
+            memRead: {
+                ADDR: ['VALID', 'VALID', 'VALID', 'VALID'],
+                DATA: ['VALID', 'FLOAT', 'VALID', 'FLOAT'],
+                MIO: ['HIGH', 'HIGH', 'HIGH', 'HIGH'],
+                ALE: ['HIGH', 'LOW', 'LOW', 'LOW'],
+                DTR: ['LOW', 'HIGH', 'HIGH', 'HIGH'],
+                RDWR: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+                DEN: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+                READY: ['HIGH', 'HIGH', 'HIGH', 'HIGH']
+            },
+            memWrite: {
+                ADDR: ['VALID', 'VALID', 'VALID', 'VALID'],
+                DATA: ['VALID', 'VALID', 'VALID', 'FLOAT'],
+                MIO: ['HIGH', 'HIGH', 'HIGH', 'HIGH'],
+                ALE: ['HIGH', 'LOW', 'LOW', 'LOW'],
+                DTR: ['LOW', 'LOW', 'LOW', 'LOW'],
+                RDWR: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+                DEN: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+                READY: ['HIGH', 'HIGH', 'HIGH', 'HIGH']
+            },
+            ioRead: {
+                ADDR: ['VALID', 'VALID', 'VALID', 'VALID'],
+                DATA: ['VALID', 'FLOAT', 'VALID', 'FLOAT'],
+                MIO: ['LOW', 'LOW', 'LOW', 'LOW'],
+                ALE: ['HIGH', 'LOW', 'LOW', 'LOW'],
+                DTR: ['LOW', 'HIGH', 'HIGH', 'HIGH'],
+                RDWR: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+                DEN: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+                READY: ['HIGH', 'HIGH', 'HIGH', 'HIGH']
+            },
+            ioWrite: {
+                ADDR: ['VALID', 'VALID', 'VALID', 'VALID'],
+                DATA: ['VALID', 'VALID', 'VALID', 'FLOAT'],
+                MIO: ['LOW', 'LOW', 'LOW', 'LOW'],
+                ALE: ['HIGH', 'LOW', 'LOW', 'LOW'],
+                DTR: ['LOW', 'LOW', 'LOW', 'LOW'],
+                RDWR: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+                DEN: ['HIGH', 'LOW', 'LOW', 'HIGH'],
+                READY: ['HIGH', 'HIGH', 'HIGH', 'HIGH']
+            }
+        };
+
+        // Initialize
+        function init() {
+            createSignalControls();
+            updateFrequency();
+            drawTimingDiagram();
+            
+            document.getElementById('freqInput').addEventListener('input', updateFrequency);
+            document.getElementById('freqUnit').addEventListener('change', updateFrequency);
+        }
+
+        function createSignalControls() {
+            const container = document.getElementById('signalControls');
+            container.innerHTML = '';
+
+            signals.forEach(signal => {
+                if (signal.type === 'clock') return; // Skip clock
+
+                const div = document.createElement('div');
+                div.className = 'signal-control';
+                
+                let html = `<h4>${signal.label}</h4>`;
+                
+                for (let t = 0; t < 4; t++) {
+                    html += `<div class="signal-states">`;
+                    html += `<span style="font-weight: bold; min-width: 30px;">T${t + 1}:</span>`;
+                    
+                    if (signal.type === 'bus') {
+                        html += `
+                            <button class="state-btn valid ${signalStates[signal.name][t] === 'VALID' ? 'active' : ''}" 
+                                    onclick="setSignalState('${signal.name}', ${t}, 'VALID')">VALID</button>
+                            <button class="state-btn float ${signalStates[signal.name][t] === 'FLOAT' ? 'active' : ''}" 
+                                    onclick="setSignalState('${signal.name}', ${t}, 'FLOAT')">FLOAT</button>
+                            <button class="state-btn low ${signalStates[signal.name][t] === 'LOW' ? 'active' : ''}" 
+                                    onclick="setSignalState('${signal.name}', ${t}, 'LOW')">LOW</button>
+                        `;
+                    } else {
+                        html += `
+                            <button class="state-btn high ${signalStates[signal.name][t] === 'HIGH' ? 'active' : ''}" 
+                                    onclick="setSignalState('${signal.name}', ${t}, 'HIGH')">HIGH</button>
+                            <button class="state-btn low ${signalStates[signal.name][t] === 'LOW' ? 'active' : ''}" 
+                                    onclick="setSignalState('${signal.name}', ${t}, 'LOW')">LOW</button>
+                        `;
+                    }
+                    
+                    html += `</div>`;
+                }
+                
+                div.innerHTML = html;
+                container.appendChild(div);
+            });
+        }
+
+        function setSignalState(signalName, tState, value) {
+            signalStates[signalName][tState] = value;
+            createSignalControls();
+            drawTimingDiagram();
+        }
+
+        function setFrequency(freq, unit) {
+            document.getElementById('freqInput').value = freq;
+            document.getElementById('freqUnit').value = unit;
+            updateFrequency();
+        }
+
+        function updateFrequency() {
+            currentFrequency = parseFloat(document.getElementById('freqInput').value);
+            currentUnit = parseInt(document.getElementById('freqUnit').value);
+            
+            const freqHz = currentFrequency * currentUnit;
+            const clockPeriod = 1 / freqHz;
+            const tStateDuration = clockPeriod;
+            const totalCycle = tStateDuration * 4;
+            
+            // Format display
+            let clockPeriodStr, tStateStr, totalCycleStr;
+            
+            if (clockPeriod < 1e-6) {
+                clockPeriodStr = (clockPeriod * 1e9).toFixed(2) + ' ns';
+                tStateStr = (tStateDuration * 1e9).toFixed(2) + ' ns';
+                totalCycleStr = (totalCycle * 1e9).toFixed(2) + ' ns';
+            } else if (clockPeriod < 1e-3) {
+                clockPeriodStr = (clockPeriod * 1e6).toFixed(2) + ' µs';
+                tStateStr = (tStateDuration * 1e6).toFixed(2) + ' µs';
+                totalCycleStr = (totalCycle * 1e6).toFixed(2) + ' µs';
+            } else {
+                clockPeriodStr = (clockPeriod * 1e3).toFixed(2) + ' ms';
+                tStateStr = (tStateDuration * 1e3).toFixed(2) + ' ms';
+                totalCycleStr = (totalCycle * 1e3).toFixed(2) + ' ms';
+            }
+            
+            let freqStr;
+            if (currentUnit === 1000000) {
+                freqStr = currentFrequency.toFixed(1) + ' MHz';
+            } else if (currentUnit === 1000) {
+                freqStr = currentFrequency.toFixed(1) + ' KHz';
+            } else {
+                freqStr = currentFrequency.toFixed(1) + ' Hz';
+            }
+            
+            document.getElementById('clockPeriod').textContent = clockPeriodStr;
+            document.getElementById('tStateDuration').textContent = tStateStr;
+            document.getElementById('totalCycle').textContent = totalCycleStr;
+            document.getElementById('displayFreq').textContent = freqStr;
+            
+            drawTimingDiagram();
+        }
+
+        function loadPreset(presetName) {
+            currentCycle = presetName;
+            signalStates = JSON.parse(JSON.stringify(presets[presetName]));
+            
+            // Update button states
+            document.querySelectorAll('.cycle-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            createSignalControls();
+            drawTimingDiagram();
+        }
+
+        function drawTimingDiagram() {
+            const canvas = document.getElementById('timingCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            canvas.width = 1600;
+            canvas.height = 850;
+
+            const margin = { top: 100, right: 60, bottom: 40, left: 180 };
+            const width = canvas.width - margin.left - margin.right;
+            const tStateWidth = width / 4;
+            const signalHeight = 65;
+            const signalGap = 10;
+
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Calculate timing values
+            const freqHz = currentFrequency * currentUnit;
+            const tStateDuration = 1 / freqHz;
+            const totalCycle = tStateDuration * 4;
+            
+            let tStateStr, totalCycleStr;
+            if (tStateDuration < 1e-6) {
+                tStateStr = (tStateDuration * 1e9).toFixed(1) + 'ns';
+                totalCycleStr = (totalCycle * 1e9).toFixed(1) + 'ns';
+            } else if (tStateDuration < 1e-3) {
+                tStateStr = (tStateDuration * 1e6).toFixed(1) + 'µs';
+                totalCycleStr = (totalCycle * 1e6).toFixed(1) + 'µs';
+            } else {
+                tStateStr = (tStateDuration * 1e3).toFixed(1) + 'ms';
+                totalCycleStr = (totalCycle * 1e3).toFixed(1) + 'ms';
+            }
+
+            // Draw timing brackets
+            ctx.strokeStyle = '#000';
+            ctx.fillStyle = '#000';
+            ctx.lineWidth = 1.5;
+            ctx.font = '14px Arial';
+
+            // T1 duration bracket
+            const t1Start = margin.left;
+            const t1End = margin.left + tStateWidth;
+            ctx.beginPath();
+            ctx.moveTo(t1Start, 35);
+            ctx.lineTo(t1Start, 25);
+            ctx.lineTo(t1End, 25);
+            ctx.lineTo(t1End, 35);
+            ctx.stroke();
+            ctx.textAlign = 'center';
+            ctx.fillText(tStateStr, (t1Start + t1End) / 2, 18);
+
+            // Total cycle bracket
+            const totalStart = margin.left;
+            const totalEnd = margin.left + width;
+            ctx.beginPath();
+            ctx.moveTo(totalStart, 55);
+            ctx.lineTo(totalStart, 45);
+            ctx.lineTo(totalEnd, 45);
+            ctx.lineTo(totalEnd, 55);
+            ctx.stroke();
+            ctx.fillText(totalCycleStr, (totalStart + totalEnd) / 2, 38);
+
+            // Draw T-state divisions
+            ctx.font = 'bold 16px Arial';
+            for (let i = 0; i <= 4; i++) {
+                const x = margin.left + i * tStateWidth;
+                
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([5, 3]);
+                ctx.beginPath();
+                ctx.moveTo(x, margin.top - 20);
+                ctx.lineTo(x, canvas.height - margin.bottom);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                
+                if (i < 4) {
+                    ctx.fillStyle = '#000';
+                    ctx.fillText(`T${i + 1}`, x + tStateWidth / 2, margin.top - 25);
+                }
+            }
+
+            let yPos = margin.top;
+
+            // Draw clock
+            ctx.strokeStyle = '#00aa00';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            for (let i = 0; i <= 8; i++) {
+                const x = margin.left + i * (tStateWidth / 2);
+                const y = yPos + (i % 2 === 0 ? signalHeight * 0.7 : signalHeight * 0.3);
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            
+            ctx.fillStyle = '#00aa00';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText('CLK', margin.left - 15, yPos + signalHeight / 2 + 5);
+            
+            yPos += signalHeight + signalGap;
+
+            // Draw other signals
+            signals.forEach(signal => {
+                if (signal.type === 'clock') return;
+                
+                yPos = drawSignal(ctx, signal, yPos, margin, tStateWidth, signalHeight, signalGap);
+            });
+        }
+
+        function drawSignal(ctx, signal, yPos, margin, tStateWidth, signalHeight, signalGap) {
+            const states = signalStates[signal.name];
+            
+            // Draw label
+            ctx.fillStyle = '#000';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'right';
+            ctx.fillText(signal.label, margin.left - 15, yPos + signalHeight / 2 + 5);
+
+            if (signal.type === 'bus') {
+                // Draw bus signals
+                for (let i = 0; i < 4; i++) {
+                    const x = margin.left + i * tStateWidth;
+                    const nextX = margin.left + (i + 1) * tStateWidth;
+                    const state = states[i];
+
+                    if (state === 'VALID') {
+                        ctx.fillStyle = signal.color + '20';
+                        ctx.fillRect(x + 5, yPos + signalHeight * 0.25, tStateWidth - 10, signalHeight * 0.5);
+                        
+                        ctx.strokeStyle = signal.color;
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(x + 5, yPos + signalHeight * 0.75);
+                        ctx.lineTo(x + 15, yPos + signalHeight * 0.25);
+                        ctx.lineTo(nextX - 15, yPos + signalHeight * 0.25);
+                        ctx.lineTo(nextX - 5, yPos + signalHeight * 0.75);
+                        ctx.stroke();
+
+                        ctx.beginPath();
+                        ctx.moveTo(x + 15, yPos + signalHeight * 0.25);
+                        ctx.lineTo(nextX - 15, yPos + signalHeight * 0.25);
+                        ctx.stroke();
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(x + 5, yPos + signalHeight * 0.75);
+                        ctx.lineTo(nextX - 5, yPos + signalHeight * 0.75);
+                        ctx.stroke();
+
+                        ctx.fillStyle = '#000';
+                        ctx.font = 'bold 13px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('VALID', (x + nextX) / 2, yPos + signalHeight / 2 + 5);
+                    } else if (state === 'FLOAT') {
+                        ctx.strokeStyle = signal.color;
+                        ctx.fillStyle = signal.color + '15';
+                        ctx.fillRect(x + 10, yPos + signalHeight * 0.4, tStateWidth - 20, signalHeight * 0.2);
+                        
+                        ctx.fillStyle = '#9f7aea';
+                        ctx.font = 'italic 12px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('Float', (x + nextX) / 2, yPos + signalHeight / 2 + 5);
+                    } else {
+                        ctx.strokeStyle = signal.color;
+                        ctx.lineWidth = 2.5;
+                        ctx.beginPath();
+                        ctx.moveTo(x, yPos + signalHeight * 0.75);
+                        ctx.lineTo(nextX, yPos + signalHeight * 0.75);
+                        ctx.stroke();
+                    }
+                }
+            } else {
+                // Draw control signals
+                ctx.strokeStyle = signal.color;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+
+                for (let i = 0; i < 4; i++) {
+                    const x = margin.left + i * tStateWidth;
+                    const nextX = margin.left + (i + 1) * tStateWidth;
+                    const y = yPos + (states[i] === 'HIGH' ? signalHeight * 0.3 : signalHeight * 0.7);
+
+                    if (i === 0) ctx.moveTo(x, y);
+                    ctx.lineTo(nextX, y);
+
+                    if (i < 3 && states[i] !== states[i + 1]) {
+                        const nextY = yPos + (states[i + 1] === 'HIGH' ? signalHeight * 0.3 : signalHeight * 0.7);
+                        ctx.lineTo(nextX, nextY);
+                    }
+                }
+                ctx.stroke();
+            }
+
+            return yPos + signalHeight + signalGap;
+        }
+
+        function redrawDiagram() {
+            drawTimingDiagram();
+        }
+
+        function exportImage() {
+            const canvas = document.getElementById('timingCanvas');
+            const link = document.createElement('a');
+            link.download = '8086_timing_diagram.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        function resetToDefaults() {
+            setFrequency(5, 1000000);
+            loadPreset('memRead');
+            document.querySelectorAll('.cycle-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelector('.cycle-btn').classList.add('active');
+        }
+
+        // Initialize on page load
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
